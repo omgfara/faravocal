@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>faraVocal – uklanjanje vokala i izdvajanje glasa</title>
+<meta name="description" content="AI uklanjanje vokala i izdvajanje glasa u pregledniku. Odvoji glas od muzike, očisti šum i preuzmi samo ono što ti treba.">
+<script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem("fv-theme")}catch(e){}if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.dataset.theme=t;d.classList.add("js")})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#ECEFF3;--ink:#101828;--mut:#566073;--line:#CBD2DC;--pan:#F8F9FB;--vo:#F2A900;--mu:#2E3FE0;--card:#FFFFFF;--err:#B42318;color-scheme:light}
+html{scroll-behavior:auto}
+body{font:17px/1.55 'Hanken Grotesk',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,h3,.logo,.num{font-family:'Bricolage Grotesque','Hanken Grotesk',sans-serif;letter-spacing:-.03em}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 0}
+.logo{font-weight:800;font-size:24px;text-decoration:none;color:var(--ink)}
+.logo i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--vo);margin-right:16px;box-shadow:9px 0 0 var(--mu)}
+nav a{margin-left:28px;color:var(--mut);text-decoration:none}
+nav a:hover{color:var(--ink)}
+h1{font-size:clamp(42px,7.5vw,92px);line-height:1;font-weight:800;max-width:15ch;margin:40px 0 20px}
+.lead{max-width:54ch;color:var(--mut);font-size:19px}
+.cta{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:32px 0 0}
+.cta small{color:var(--mut)}
+.btn{font:600 16px 'Hanken Grotesk',sans-serif;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:14px 28px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--ink);padding:12.5px 26.5px}
+:focus-visible{outline:3px solid var(--mu);outline-offset:3px}
+#hero{display:block;width:100%;height:280px;margin-top:24px;cursor:col-resize}
+section{padding:72px 0}
+h2{font-size:clamp(30px,4.5vw,52px);line-height:1.05;font-weight:800;margin-bottom:32px}
+.panel{background:var(--pan);border:1px solid var(--line);border-radius:24px;padding:32px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+.mode{text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:2px solid transparent;border-radius:16px;padding:16px 20px;cursor:pointer}
+.mode b{display:block;font:700 20px 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em}
+.mode span{color:var(--mut);font-size:15px;line-height:1.35;display:block}
+.mode[aria-pressed=true]{border-color:var(--ink);background:var(--card)}
+#studio[data-mode=rem] .iso,#studio[data-mode=iso] .rem{display:none!important}
+#drop{border:2px dashed var(--line);border-radius:18px;padding:36px 20px;text-align:center;cursor:pointer;transition:border-color .15s}
+#drop.on,#drop:hover{border-color:var(--ink)}
+#drop b{display:block;font:700 22px 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em}
+#drop span{color:var(--mut)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px 28px;margin-top:24px}
+label{display:grid;gap:6px;font-weight:600;font-size:15px}
+label.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+label.chk input{margin-top:5px;accent-color:var(--ink)}
+label.chk small{display:block;color:var(--mut)}
+select{font:16px 'Hanken Grotesk',sans-serif;padding:11px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
+input[type=range]{accent-color:var(--ink);width:100%}
+.act{margin-top:24px}
+#status{margin-top:16px;color:var(--mut);min-height:1.5em}
+#status.err{color:var(--err)}
+#result{display:none;margin-top:32px;border-top:1px solid var(--line);padding-top:28px}
+.tabs{display:flex;gap:6px;background:var(--bg);border-radius:999px;padding:5px;width:max-content;max-width:100%;overflow:auto}
+.tabs button{font:600 15px 'Hanken Grotesk',sans-serif;border:0;background:none;color:var(--mut);padding:9px 20px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+#wave{display:block;width:100%;height:130px;margin:22px 0 10px;cursor:pointer}
+.player{display:flex;align-items:center;gap:16px;color:var(--mut);font-variant-numeric:tabular-nums}
+.player .btn{padding:10px 22px}
+.stats{display:flex;gap:48px;flex-wrap:wrap;margin:28px 0}
+.num{font-size:34px;font-weight:800;line-height:1}
+.stats span{color:var(--mut);font-size:14px}
+.get{background:var(--bg);border-radius:18px;padding:22px;display:grid;gap:16px}
+.get h3{font-size:20px}
+.dl{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.dl select{width:auto}
+.mix{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:0 56px}
+.feat div{position:relative;padding:20px 0 32px}
+.feat h3{font-size:24px;font-weight:600;margin-bottom:8px}
+.feat p{color:var(--mut);max-width:44ch}
+ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+ol li{position:relative;padding-top:18px}
+ol .num{display:block;margin-bottom:12px}
+ol b{display:block;font-size:20px;margin-bottom:4px}
+ol p{color:var(--mut)}
+footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--mut);font-size:15px}
+@media(max-width:760px){.feat,ol,.modes{grid-template-columns:1fr}nav a{margin-left:16px}.panel{padding:20px}.mix{grid-template-columns:1fr}}
+
+:root[data-theme=dark]{color-scheme:dark;--bg:#0D1220;--ink:#EEF1F6;--mut:#9AA5B8;--line:#2B3550;--pan:#141B2D;--card:#1B2439;--vo:#F5B91E;--mu:#7585FF;--err:#FF8A80}
+.tt,.tt *{transition:background-color .45s,color .45s,border-color .45s!important}
+.bar{position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px);background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#prog{position:fixed;left:0;top:0;right:0;height:3px;z-index:30;background:linear-gradient(90deg,var(--vo),var(--mu));transform:scaleX(0);transform-origin:left}
+nav{display:flex;align-items:center}
+nav a{position:relative;transition:color .2s}
+nav a::after{content:'';position:absolute;left:0;right:0;bottom:-4px;height:2px;background:var(--ink);transform:scaleX(0);transition:transform .3s}
+nav a[aria-current]{color:var(--ink)}
+nav a[aria-current]::after,nav a:hover::after{transform:scaleX(1)}
+#theme{margin-left:24px;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:var(--pan);color:var(--ink);cursor:pointer;display:grid;place-items:center;transition:transform .5s cubic-bezier(.2,.7,.2,1),border-color .2s}
+#theme:hover{border-color:var(--ink);transform:rotate(25deg)}
+#theme svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[data-theme=dark] .moon,[data-theme=light] .sun{display:none}
+@keyframes rise{to{transform:none}}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
+.w>span{display:inline-block;transform:translateY(110%);animation:rise .9s cubic-bezier(.2,.7,.2,1) calc(var(--i)*80ms + .1s) forwards}
+.lead{animation:fade .9s .55s both}.cta{animation:fade .9s .7s both}#hero{animation:fade 1.2s .9s both}
+.btn{transition:transform .2s cubic-bezier(.2,.7,.2,1),opacity .2s}
+.btn:not(:disabled):hover{transform:translateY(-2px)}.btn:not(:disabled):active{transform:scale(.97)}
+.logo i{transition:box-shadow .35s cubic-bezier(.2,.7,.2,1)}.logo:hover i{box-shadow:15px 0 0 var(--mu)}
+.mode{transition:border-color .2s,background-color .2s,transform .2s}.mode:hover{transform:translateY(-2px)}
+#drop{transition:border-color .2s,transform .25s,background-color .2s}#drop.on{transform:scale(1.015);background:var(--bg)}
+#studio[data-mode=rem] .rem,#studio[data-mode=iso] .iso{animation:fade .4s both}
+#result{animation:fade .6s both}
+.js .rv{opacity:0;transform:translateY(20px);transition:opacity .8s cubic-bezier(.2,.7,.2,1) var(--d,0s),transform .8s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+.js .rv.in{opacity:1;transform:none}
+.feat div::before,ol li::before{content:'';position:absolute;left:0;right:0;top:0;height:1.5px;background:var(--ink);transform-origin:left}
+.js .feat div::before,.js ol li::before{transform:scaleX(0);transition:transform 1s cubic-bezier(.2,.7,.2,1) calc(var(--d,0s) + .1s)}
+.js .rv.in::before{transform:none}
+@media(max-width:560px){nav a:not(:last-of-type){display:none}#theme{margin-left:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.w>span{transform:none}.js .rv{opacity:1;transform:none}.js .feat div::before,.js ol li::before{transform:none}}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<div class="bar"><div class="wrap">
+  <header>
+    <a class="logo" href="#"><i></i>faraVocal</a>
+    <nav><a href="#mogucnosti">Mogućnosti</a><a href="#kako">Kako radi</a><a href="#studio">Isprobaj</a><button id="theme" aria-label="Promijeni temu"><svg class="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></nav>
+  </header>
+</div></div>
+<div class="wrap">
+  <h1><span class="w" style="--i:0"><span>Glas</span></span> <span class="w" style="--i:1"><span>na</span></span> <span class="w" style="--i:2"><span>jednu</span></span> <span class="w" style="--i:3"><span>stranu,</span></span> <span class="w" style="--i:4"><span>muzika</span></span> <span class="w" style="--i:5"><span>na</span></span> <span class="w" style="--i:6"><span>drugu.</span></span></h1>
+  <p class="lead">faraVocal pomoću AI-ja uklanja vokale iz pjesama i izdvaja čist glas iz snimaka punih muzike i šuma. Sve radi u tvom pregledniku.</p>
+  <div class="cta"><a class="btn" href="#studio">Odaberi fajl</a><small>MP3, WAV, M4A, MP4, MOV. Preporučeno do 10 minuta.</small></div>
+</div>
+<canvas id="hero" aria-hidden="true"></canvas>
+
+<section id="studio" data-mode="rem"><div class="wrap">
+  <h2>Šta ćemo uraditi s tvojim fajlom?</h2>
+  <div class="panel">
+    <div class="modes">
+      <button class="mode" data-m="rem" aria-pressed="true"><b>Uklanjanje vokala</b><span>Razdvoji pjesmu na čist vokal i muziku bez glasa.</span></button>
+      <button class="mode" data-m="iso" aria-pressed="false"><b>Izdvajanje glasa</b><span>Očisti šum i pozadinu iz snimka i dotjeraj zvuk glasa.</span></button>
+    </div>
+    <div id="drop" tabindex="0" role="button" aria-label="Odaberi ili spusti fajl">
+      <b id="fname">Spusti fajl ovdje</b><span id="fhint">ili klikni da ga odabereš</span>
+    </div>
+    <input type="file" id="inp" accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov" hidden>
+
+    <div class="opts">
+      <label>Dužina
+        <select id="limit"><option value="0">Cijeli fajl</option><option value="30">Prvih 30 sekundi (brza provjera)</option></select>
+      </label>
+      <label class="chk rem"><input type="checkbox" id="x2"><span>Dodatno očisti vokal<small>Drugi prolaz AI-ja skida ostatke muzike iz glasa. Traje duplo duže.</small></span></label>
+      <label class="chk iso"><input type="checkbox" id="ai" checked><span>Ukloni muziku i zvukove iz pozadine<small>AI izdvaja samo glas, pa tek onda čisti šum.</small></span></label>
+      <label class="iso">Uklanjanje šuma i šuštanja: <output id="nrv">50</output>%
+        <input type="range" id="nr" min="0" max="100" value="50"></label>
+      <label class="iso">Zvuk glasa
+        <select id="pre"><option value="natural">Prirodno</option><option value="clear">Jasan govor</option><option value="podcast" selected>Podcast</option><option value="broadcast">Emitovanje</option><option value="warm">Toplo</option><option value="deep">Dubok glas</option></select></label>
+      <label class="chk iso"><input type="checkbox" id="de" checked><span>Ublaži oštre S glasove</span></label>
+      <label class="chk iso"><input type="checkbox" id="lv" checked><span>Ujednači glasnoću</span></label>
+      <label class="chk iso"><input type="checkbox" id="nm" checked><span>Normalizuj vrhove na −1 dBFS<small>Bez pucketanja pri glasnom slušanju.</small></span></label>
+    </div>
+    <div class="act"><button class="btn" id="run" disabled>Razdvoji glas i muziku</button></div>
+    <p id="status" role="status"></p>
+
+    <div id="result">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-k="orig" aria-selected="false">1 Original</button>
+        <button role="tab" data-k="voice" aria-selected="true" id="tVoice">2 Glas</button>
+        <button role="tab" data-k="music" aria-selected="false" class="rem">3 Muzika bez glasa</button>
+      </div>
+      <canvas id="wave"></canvas>
+      <div class="player"><button class="btn" id="play">Pokreni</button><span id="time">0:00 / 0:00</span></div>
+      <div class="stats">
+        <div><div class="num" id="sDur">–</div><span>trajanje</span></div>
+        <div><div class="num" id="sTime">–</div><span>trajala obrada</span></div>
+        <div><div class="num" id="sDev">–</div><span>procesor</span></div>
+      </div>
+      <div class="get">
+        <h3>Preuzmi</h3>
+        <div class="dl">
+          <select id="fmt" aria-label="Format"><option value="wav">WAV (bez gubitaka)</option><option value="mp3">MP3 (manji fajl)</option></select>
+          <button class="btn rem" data-d="voice">Samo vokal</button>
+          <button class="btn rem" data-d="music">Samo muzika</button>
+          <button class="btn rem" data-d="both">Oboje (ZIP)</button>
+          <button class="btn iso" data-d="clean">Očišćeni glas</button>
+        </div>
+        <div class="mix rem"><b>Vokal uz tihu muziku</b><input type="range" id="mixv" min="0" max="60" value="20" aria-label="Jačina muzike"><button class="btn alt" data-d="mix">Preuzmi miks</button></div>
+        <p class="iso" style="color:var(--mut)">Promijeni postavke iznad i klikni na dugme da ponovo primijeniš. AI se ne pokreće ponovo, pa je to brzo.</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="mogucnosti"><div class="wrap">
+  <h2>Sve što treba da bi glas bio čist</h2>
+  <div class="feat">
+    <div><h3>Pjesma bez vokala</h3><p>Instrumental za karaoke, vježbu i obrade, napravljen AI modelom.</p></div>
+    <div><h3>Vokal bez ostataka muzike</h3><p>A cappella na kojoj se ne čuje uklonjena melodija. Dodatni prolaz skida i ono što je preostalo.</p></div>
+    <div><h3>Čist glas iz snimaka</h3><p>Šum, šuštanje i muzika u pozadini nestaju iz podcasta, intervjua, vlogova i videa.</p></div>
+    <div><h3>Studijski zvuk</h3><p>Presetovi za podcast, emitovanje i topao glas, uz ublažavanje oštrih S glasova i ujednačenu glasnoću.</p></div>
+    <div><h3>Preuzmi šta želiš</h3><p>Samo vokal, samo muzika, oboje u ZIP-u ili vokal uz tihu muziku. U WAV ili MP3 formatu.</p></div>
+    <div><h3>Ostaje na tvom računaru</h3><p>AI radi u pregledniku. Fajlovi ne napuštaju uređaj i nema naknade po minuti.</p></div>
+  </div>
+</div></section>
+
+<section id="kako"><div class="wrap">
+  <h2>Tri koraka do čistog glasa</h2>
+  <ol>
+    <li><span class="num">1</span><b>Ubaci fajl</b><p>MP3, WAV, M4A, MP4 ili MOV. Izaberi uklanjanje vokala ili izdvajanje glasa.</p></li>
+    <li><span class="num">2</span><b>Uporedi</b><p>Tipkama 1, 2 i 3 prebacuj između verzija dok ne zvuči kako treba. Razmak pokreće i pauzira.</p></li>
+    <li><span class="num">3</span><b>Preuzmi</b><p>Sačuvaj ono što ti treba, u WAV ili MP3 formatu.</p></li>
+  </ol>
+</div></section>
+
+<footer><div class="wrap">faraVocal radi u tvom pregledniku. Fajlovi se ne šalju nigdje.</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script src="engine.js"></script>
+<script src="enhance.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+/* Hero: dvije niti se razdvajaju na mjestu gdje je pokazivač */
+(()=>{
+  const c=$('#hero'),x=c.getContext('2d'),dpr=devicePixelRatio||1;
+  const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let w,h,sx,tx;
+  const size=()=>{w=c.clientWidth;h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;x.setTransform(dpr,0,0,dpr,0,0);if(sx==null)sx=tx=w*.4};
+  addEventListener('resize',()=>{size();if(rm)frame(0)});size();
+  c.addEventListener('pointermove',e=>{tx=e.clientX-c.getBoundingClientRect().left});
+  const mx=(a,b,t)=>a+(b-a)*t,ss=t=>t*t*(3-2*t),clamp=t=>Math.min(1,Math.max(0,t));
+  let INK,VO,MU;const hex=v=>{v=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return[1,3,5].map(i=>parseInt(v.slice(i,i+2),16))};
+  window.heroColors=r=>{INK=hex('--ink');VO=hex('--vo');MU=hex('--mu');if(r&&rm)frame(0)};heroColors();
+  const rgb=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(mx(v,b[i],t)))})`;
+  const voice=(p,t)=>Math.sin(p*.018-t*.002)*h*.2*(.55+.45*Math.sin(p*.006+t*.0004))+Math.sin(p*.047-t*.003)*h*.04;
+  const music=(p,t)=>Math.sin(p*.05+t*.003)*h*.07+Math.sin(p*.11-t*.002)*h*.03;
+  function frame(t){
+    sx+=(tx-sx)*.06;x.clearRect(0,0,w,h);
+    const mid=h/2,gap=h*.2;x.lineWidth=3;x.lineCap='round';
+    for(const k of[0,1]){let px,py;
+      for(let p=0;p<=w;p+=3){
+        const s=ss(clamp((p-sx)/(w*.3))),v=voice(p,t),m=music(p,t);
+        const y=mid+(k?mx(v+m,m+gap,s):mx(v+m,v-gap,s));
+        if(px!=null){x.beginPath();x.moveTo(px,py);x.lineTo(p,y);x.strokeStyle=rgb(INK,k?MU:VO,s);x.stroke()}
+        px=p;py=y}}
+    if(!rm)requestAnimationFrame(frame);
+  }
+  frame(0);
+})();
+
+/* Studio */
+const AC=new(window.AudioContext||window.webkitAudioContext)({sampleRate:44100});
+const drop=$('#drop'),inp=$('#inp'),runBtn=$('#run'),status=$('#status'),wave=$('#wave'),wx=wave.getContext('2d'),studioEl=$('#studio');
+let TC={};function readTheme(){const g=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();TC={line:g('--line'),orig:g('--ink'),voice:g('--vo'),music:g('--mu')}}readTheme();
+let gAt=0,mode='rem',file=null,dec=null,cache=null,stems=null,res=null,cur='voice',playing=false,t0=0,off=0,src=null,peaks={};
+const fmt2=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const say=(t,err)=>{status.textContent=t;status.className=err?'err':''};
+const mk=c=>{const b=AC.createBuffer(2,c[0].length,44100);b.copyToChannel(c[0],0);b.copyToChannel(c[1],1);return b};
+const chs=b=>[b.getChannelData(0),b.numberOfChannels>1?b.getChannelData(1):b.getChannelData(0)];
+const tick0=()=>new Promise(r=>setTimeout(r));
+
+function setMode(m){
+  mode=m;studioEl.dataset.mode=m;
+  $$('.mode').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  runBtn.textContent=m==='rem'?'Razdvoji glas i muziku':'Očisti glas';
+  $('#tVoice').textContent=m==='rem'?'2 Glas':'2 Očišćeno';
+  $('#result').style.display='none';stopSrc();playing=false;off=0;say('');
+}
+$$('.mode').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+$('#nr').oninput=e=>$('#nrv').textContent=e.target.value;
+
+function pick(f){
+  if(!f)return;
+  file=f;dec=null;cache=null;$('#fname').textContent=f.name;
+  $('#fhint').textContent=(f.size/1048576).toFixed(1)+' MB. Klikni da odabereš drugi fajl.';
+  runBtn.disabled=false;say('');
+}
+drop.onclick=()=>inp.click();
+drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}};
+inp.onchange=()=>pick(inp.files[0]);
+['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>pick(e.dataTransfer.files[0]));
+
+async function decode(){
+  if(dec)return dec;
+  say('Čitam fajl…');
+  dec=await AC.decodeAudioData(await file.arrayBuffer()).catch(()=>{throw new Error('Preglednik ne može pročitati ovaj fajl. Probaj MP3, WAV ili M4A.')});
+  return dec;
+}
+function show(o,t){
+  peaks={};$('#sDur').textContent=fmt2(res.voice.duration);$('#sTime').textContent=Math.round((Date.now()-t)/1000)+' s';$('#sDev').textContent=o;
+  $('#result').style.display='block';say('');gAt=performance.now();setTab('voice');setTimeout(()=>go(ypos($('#result'))-90),200);
+}
+
+runBtn.onclick=async()=>{
+  runBtn.disabled=true;$('#result').style.display='none';stopSrc();playing=false;off=0;
+  const t=Date.now(),lim=+$('#limit').value;
+  try{
+    const o=await decode(),n0=lim?Math.min(o.length,lim*44100):o.length;
+    if(mode==='rem'){
+      const r=await separate(o,lim,say);let v=r.voice;
+      if($('#x2').checked)v=(await separate(mk(v),0,m=>say(m+' (drugi prolaz)'))).voice;
+      stems={voice:v,music:r.music};
+      res={orig:mk(chs(o).map(c=>c.slice(0,n0))),voice:mk(v),music:mk(r.music)};
+      show(r.device,t);
+    }else{
+      const key=[file.name,file.size,$('#ai').checked,lim].join('|');
+      if(!cache||cache.key!==key){
+        if($('#ai').checked){const r=await separate(o,lim,say);cache={key,base:r.voice,device:r.device}}
+        else cache={key,base:chs(o).map(c=>c.slice(0,n0)),device:'CPU'};
+      }
+      say('Uklanjam šum…');await tick0();
+      const a=$('#nr').value/100,dn=cache.base.map(c=>denoise(c,a));
+      say('Podešavam zvuk glasa…');
+      const out=await studio(dn,{preset:$('#pre').value,deess:$('#de').checked,level:$('#lv').checked,normalize:$('#nm').checked});
+      stems={clean:out};
+      res={orig:mk(chs(o).map(c=>c.slice(0,n0))),voice:mk(out)};
+      show(cache.device,t);
+    }
+  }catch(e){say(e.message,1)}
+  runBtn.disabled=false;
+};
+
+/* Preuzimanje */
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+$$('[data-d]').forEach(b=>b.onclick=async()=>{
+  const f=$('#fmt').value,d=b.dataset.d;b.disabled=true;say('Pripremam fajl…');await tick0();
+  try{
+    if(d==='voice')save(encodeAudio(stems.voice,f),'faraVocal-vokal.'+f);
+    else if(d==='music')save(encodeAudio(stems.music,f),'faraVocal-muzika.'+f);
+    else if(d==='clean')save(encodeAudio(stems.clean,f),'faraVocal-ociscen-glas.'+f);
+    else if(d==='both')save(await zip([{name:'faraVocal-vokal.'+f,blob:encodeAudio(stems.voice,f)},{name:'faraVocal-muzika.'+f,blob:encodeAudio(stems.music,f)}]),'faraVocal.zip');
+    else{
+      const g=$('#mixv').value/100,m=stems.voice.map((c,i)=>c.map((v,j)=>v+g*stems.music[i][j]));
+      let pk=0;m.forEach(c=>c.forEach(v=>pk=Math.max(pk,Math.abs(v))));if(pk>.98)m.forEach(c=>c.forEach((v,j)=>c[j]=v*.98/pk));
+      save(encodeAudio(m,f),'faraVocal-miks.'+f);
+    }
+    say('');
+  }catch(e){say('Pripremanje fajla nije uspjelo.',1)}
+  b.disabled=false;
+});
+
+/* Player: sve verzije dijele isto vrijeme, pa se prebacuje bez prekida */
+function pos(){return playing?off+AC.currentTime-t0:off}
+function stopSrc(){if(src){src.onended=null;try{src.stop()}catch(e){}src=null}}
+function start(){
+  stopSrc();AC.resume();const b=res[cur];
+  src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);
+  src.start(0,Math.min(off,b.duration-.01));t0=AC.currentTime;playing=true;
+  src.onended=()=>{playing=false;off=0;ui()};ui();tick();
+}
+function pause(){off=pos();stopSrc();playing=false;ui()}
+$('#play').onclick=()=>playing?pause():start();
+function setTab(k){
+  if(!res||!res[k])return;
+  const was=playing,p=pos();stopSrc();if(k!==cur)gAt=performance.now();cur=k;off=p;playing=false;
+  $$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k));
+  if(was)start();else ui();
+}
+$$('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.k));
+addEventListener('keydown',e=>{
+  if(!res||$('#result').style.display!=='block'||/SELECT|INPUT/.test(e.target.tagName))return;
+  const k={1:'orig',2:'voice',3:'music'}[e.key];
+  if(k)setTab(k);
+  else if(e.key===' '&&e.target===document.body){e.preventDefault();playing?pause():start()}
+});
+wave.onclick=e=>{const r=wave.getBoundingClientRect();off=(e.clientX-r.left)/r.width*res[cur].duration;playing?start():ui()};
+function tick(){ui();if(playing)requestAnimationFrame(tick)}
+function ui(){
+  if(!res||!res[cur])return;
+  const b=res[cur],p=Math.min(pos(),b.duration);
+  $('#play').textContent=playing?'Pauziraj':'Pokreni';
+  $('#time').textContent=fmt2(p)+' / '+fmt2(b.duration);
+  const dpr=devicePixelRatio||1,W=wave.clientWidth,H=wave.clientHeight;
+  if(wave.width!==W*dpr){wave.width=W*dpr;wave.height=H*dpr;peaks={}}
+  wx.setTransform(dpr,0,0,dpr,0,0);wx.clearRect(0,0,W,H);
+  const gr=Math.min(1,(performance.now()-gAt)/700),eg=Math.max(.02,1-Math.pow(1-gr,3));if(gr<1)requestAnimationFrame(ui);
+  const n=Math.floor(W/5),pk=cur+(mode);
+  if(!peaks[pk]){const d=b.getChannelData(0),step=Math.max(1,Math.floor(d.length/n)),a=[];
+    for(let i=0;i<n;i++){let m=0;for(let j=i*step;j<(i+1)*step&&j<d.length;j+=Math.max(1,step>>6))m=Math.max(m,Math.abs(d[j]));a.push(m)}
+    const mx=Math.max(...a)||1;peaks[pk]=a.map(v=>v/mx)}
+  const draw=c=>{wx.fillStyle=c;peaks[pk].forEach((v,i)=>{const h=Math.max(2,v*H*.92*eg);wx.fillRect(i*5,(H-h)/2,3,h)})};
+  draw(TC.line);
+  wx.save();wx.beginPath();wx.rect(0,0,W*p/b.duration,H);wx.clip();draw(TC[cur]);wx.restore();
+}
+addEventListener('resize',()=>{peaks={};ui()});
+
+/* Glatko skrolovanje, tema i animacije */
+const reduceM=matchMedia('(prefers-reduced-motion: reduce)').matches,root=document.documentElement;
+let stopScroll=false;['wheel','touchstart','keydown'].forEach(e=>addEventListener(e,()=>stopScroll=true,{passive:true}));
+const ypos=el=>el.getBoundingClientRect().top+scrollY;
+function go(y){
+  y=Math.max(0,Math.min(y,root.scrollHeight-innerHeight));
+  const y0=scrollY,d=y-y0;if(reduceM||Math.abs(d)<2){scrollTo(0,y);return}
+  const D=Math.min(1200,500+Math.abs(d)*.2),t0=performance.now(),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  stopScroll=false;
+  (function s(n){if(stopScroll)return;const p=Math.min(1,(n-t0)/D);scrollTo(0,y0+d*ease(p));if(p<1)requestAnimationFrame(s)})(t0);
+}
+$$('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{
+  const id=a.getAttribute('href').slice(1),el=id?document.getElementById(id):null;
+  e.preventDefault();go(el?ypos(el)-20:0);
+}));
+$('#theme').onclick=()=>{
+  const n=root.dataset.theme==='dark'?'light':'dark';
+  root.classList.add('tt');root.dataset.theme=n;
+  try{localStorage.setItem('fv-theme',n)}catch(e){}
+  readTheme();heroColors(1);peaks={};ui();setTimeout(()=>root.classList.remove('tt'),500);
+};
+const prog=$('#prog');
+addEventListener('scroll',()=>{
+  prog.style.transform=`scaleX(${scrollY/Math.max(1,root.scrollHeight-innerHeight)})`;
+  if(scrollY<300)$$('nav a').forEach(a=>a.removeAttribute('aria-current'));
+},{passive:true});
+const navIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)$$('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+['mogucnosti','kako','studio'].forEach(id=>navIO.observe(document.getElementById(id)));
+const rvIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rvIO.unobserve(e.target)}}),{threshold:.12});
+$$('h2,.panel,.feat div,ol li').forEach(el=>{
+  el.classList.add('rv');
+  el.style.setProperty('--d',(el.matches('.feat div,ol li')?[...el.parentNode.children].indexOf(el)%3*.09:0)+'s');
+  rvIO.observe(el);
+});
+</script>
+</body>
+</html>
